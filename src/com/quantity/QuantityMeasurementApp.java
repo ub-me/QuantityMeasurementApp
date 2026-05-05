@@ -2,10 +2,12 @@ package com.quantity;
 
 public class QuantityMeasurementApp {
 
-    // ✅ Step 1: Enum for units
+    // ✅ Updated Enum (ONLY CHANGE IN UC4)
     enum LengthUnit {
         FEET(1.0),
-        INCH(1.0 / 12.0); // 1 inch = 1/12 feet
+        INCH(1.0 / 12.0),
+        YARDS(3.0),
+        CENTIMETERS(0.0328084); // converted to feet
 
         private final double toFeet;
 
@@ -18,7 +20,7 @@ public class QuantityMeasurementApp {
         }
     }
 
-    // ✅ Step 2: Generic Quantity class
+    // ✅ SAME as UC3 (no changes)
     static class Quantity {
         private final double value;
         private final LengthUnit unit;
@@ -34,15 +36,12 @@ public class QuantityMeasurementApp {
         @Override
         public boolean equals(Object obj) {
 
-            // Same reference
             if (this == obj) return true;
 
-            // Null or type check
             if (obj == null || getClass() != obj.getClass()) return false;
 
             Quantity other = (Quantity) obj;
 
-            // Convert both to base unit (feet)
             double thisInFeet = this.unit.toBase(this.value);
             double otherInFeet = other.unit.toBase(other.value);
 
@@ -50,17 +49,22 @@ public class QuantityMeasurementApp {
         }
     }
 
-    // ✅ Main method
     public static void main(String[] args) {
 
-        Quantity q1 = new Quantity(1.0, LengthUnit.FEET);
-        Quantity q2 = new Quantity(12.0, LengthUnit.INCH);
+        // Yard to Feet
+        System.out.println(new Quantity(1.0, LengthUnit.YARDS)
+                .equals(new Quantity(3.0, LengthUnit.FEET)));
 
-        System.out.println("Feet vs Inches equal? " + q1.equals(q2));
+        // Yard to Inches
+        System.out.println(new Quantity(1.0, LengthUnit.YARDS)
+                .equals(new Quantity(36.0, LengthUnit.INCH)));
 
-        Quantity q3 = new Quantity(1.0, LengthUnit.INCH);
-        Quantity q4 = new Quantity(1.0, LengthUnit.INCH);
+        // CM to Inches
+        System.out.println(new Quantity(1.0, LengthUnit.CENTIMETERS)
+                .equals(new Quantity(0.393701, LengthUnit.INCH)));
 
-        System.out.println("Inch vs Inch equal? " + q3.equals(q4));
+        // Same unit
+        System.out.println(new Quantity(2.0, LengthUnit.YARDS)
+                .equals(new Quantity(2.0, LengthUnit.YARDS)));
     }
 }
