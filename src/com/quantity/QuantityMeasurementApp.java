@@ -2,62 +2,65 @@ package com.quantity;
 
 public class QuantityMeasurementApp {
 
-    // Feet class (same as UC1)
-    static class Feet {
-        private final double value;
+    // ✅ Step 1: Enum for units
+    enum LengthUnit {
+        FEET(1.0),
+        INCH(1.0 / 12.0); // 1 inch = 1/12 feet
 
-        public Feet(double value) {
+        private final double toFeet;
+
+        LengthUnit(double toFeet) {
+            this.toFeet = toFeet;
+        }
+
+        public double toBase(double value) {
+            return value * toFeet;
+        }
+    }
+
+    // ✅ Step 2: Generic Quantity class
+    static class Quantity {
+        private final double value;
+        private final LengthUnit unit;
+
+        public Quantity(double value, LengthUnit unit) {
+            if (unit == null) {
+                throw new IllegalArgumentException("Unit cannot be null");
+            }
             this.value = value;
+            this.unit = unit;
         }
 
         @Override
         public boolean equals(Object obj) {
+
+            // Same reference
             if (this == obj) return true;
+
+            // Null or type check
             if (obj == null || getClass() != obj.getClass()) return false;
 
-            Feet feet = (Feet) obj;
-            return Double.compare(this.value, feet.value) == 0;
+            Quantity other = (Quantity) obj;
+
+            // Convert both to base unit (feet)
+            double thisInFeet = this.unit.toBase(this.value);
+            double otherInFeet = other.unit.toBase(other.value);
+
+            return Double.compare(thisInFeet, otherInFeet) == 0;
         }
     }
 
-    // ✅ NEW: Inches class
-    static class Inches {
-        private final double value;
-
-        public Inches(double value) {
-            this.value = value;
-        }
-
-        @Override
-        public boolean equals(Object obj) {
-            if (this == obj) return true;
-            if (obj == null || getClass() != obj.getClass()) return false;
-
-            Inches inch = (Inches) obj;
-            return Double.compare(this.value, inch.value) == 0;
-        }
-    }
-
-    // ✅ Separate methods (as required)
-    public static boolean compareFeet(double a, double b) {
-        Feet f1 = new Feet(a);
-        Feet f2 = new Feet(b);
-        return f1.equals(f2);
-    }
-
-    public static boolean compareInches(double a, double b) {
-        Inches i1 = new Inches(a);
-        Inches i2 = new Inches(b);
-        return i1.equals(i2);
-    }
-
-    // Main method
+    // ✅ Main method
     public static void main(String[] args) {
 
-        // Feet comparison
-        System.out.println("Feet equal? " + compareFeet(1.0, 1.0));
+        Quantity q1 = new Quantity(1.0, LengthUnit.FEET);
+        Quantity q2 = new Quantity(12.0, LengthUnit.INCH);
 
-        // Inches comparison
-        System.out.println("Inches equal? " + compareInches(1.0, 1.0));
+        System.out.println("Feet vs Inches equal? " + q1.equals(q2));
+
+        Quantity q3 = new Quantity(1.0, LengthUnit.INCH);
+        Quantity q4 = new Quantity(1.0, LengthUnit.INCH);
+
+        System.out.println("Inch vs Inch equal? " + q3.equals(q4));
     }
 }
