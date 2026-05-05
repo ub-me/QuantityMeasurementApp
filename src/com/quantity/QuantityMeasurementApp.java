@@ -2,7 +2,7 @@ package com.quantity;
 
 public class QuantityMeasurementApp {
 
-    // ✅ ENUM: All units with conversion to base (FEET)
+    // ✅ ENUM (conversion relative to FEET as base unit)
     enum LengthUnit {
         FEET(1.0),
         INCH(1.0 / 12.0),
@@ -15,18 +15,16 @@ public class QuantityMeasurementApp {
             this.toFeet = toFeet;
         }
 
-        // Convert to base unit (feet)
         public double toBase(double value) {
             return value * toFeet;
         }
 
-        // Convert from base unit (feet)
         public double fromBase(double baseValue) {
             return baseValue / toFeet;
         }
     }
 
-    // ✅ Quantity class (immutable value object)
+    // ✅ QUANTITY CLASS (IMMUTABLE)
     static class Quantity {
         private final double value;
         private final LengthUnit unit;
@@ -34,39 +32,53 @@ public class QuantityMeasurementApp {
         public Quantity(double value, LengthUnit unit) {
             if (unit == null)
                 throw new IllegalArgumentException("Unit cannot be null");
+
             if (!Double.isFinite(value))
-                throw new IllegalArgumentException("Invalid numeric value");
+                throw new IllegalArgumentException("Invalid value");
 
             this.value = value;
             this.unit = unit;
         }
 
-        // ✅ UC5: Instance conversion
+        // ✅ PRIVATE HELPER (DRY)
+        private static double addBase(double v1, LengthUnit u1, double v2, LengthUnit u2) {
+            return u1.toBase(v1) + u2.toBase(v2);
+        }
+
+        // ✅ UC5: Convert instance
         public Quantity convertTo(LengthUnit targetUnit) {
             if (targetUnit == null)
                 throw new IllegalArgumentException("Target unit cannot be null");
 
             double base = unit.toBase(value);
             double converted = targetUnit.fromBase(base);
+
             return new Quantity(converted, targetUnit);
         }
 
-        // ✅ UC6: Addition
+        // ✅ UC6: Add (result in first operand unit)
         public Quantity add(Quantity other) {
             if (other == null)
-                throw new IllegalArgumentException("Other quantity cannot be null");
+                throw new IllegalArgumentException("Other cannot be null");
 
-            double thisBase = this.unit.toBase(this.value);
-            double otherBase = other.unit.toBase(other.value);
+            double sumBase = addBase(this.value, this.unit, other.value, other.unit);
+            double result = this.unit.fromBase(sumBase);
 
-            double sumBase = thisBase + otherBase;
-
-            double resultValue = this.unit.fromBase(sumBase);
-
-            return new Quantity(resultValue, this.unit);
+            return new Quantity(result, this.unit);
         }
 
-        // ✅ Equality (UC1–UC4)
+        // ✅ UC7: Add with TARGET UNIT
+        public Quantity add(Quantity other, LengthUnit targetUnit) {
+            if (other == null || targetUnit == null)
+                throw new IllegalArgumentException("Invalid input");
+
+            double sumBase = addBase(this.value, this.unit, other.value, other.unit);
+            double result = targetUnit.fromBase(sumBase);
+
+            return new Quantity(result, targetUnit);
+        }
+
+        // ✅ UC1–UC4: Equality
         @Override
         public boolean equals(Object obj) {
             if (this == obj) return true;
@@ -80,7 +92,6 @@ public class QuantityMeasurementApp {
             return Double.compare(thisBase, otherBase) == 0;
         }
 
-        // ✅ For clean output
         @Override
         public String toString() {
             return value + " " + unit;
@@ -89,61 +100,49 @@ public class QuantityMeasurementApp {
 
     // ✅ UC5: Static conversion API
     public static double convert(double value, LengthUnit source, LengthUnit target) {
-
         if (source == null || target == null)
             throw new IllegalArgumentException("Units cannot be null");
 
         if (!Double.isFinite(value))
-            throw new IllegalArgumentException("Invalid numeric value");
+            throw new IllegalArgumentException("Invalid value");
 
         double base = source.toBase(value);
         return target.fromBase(base);
     }
 
-    // ✅ Demo: conversion (method overloading)
-    public static void demonstrateLengthConversion(double value, LengthUnit from, LengthUnit to) {
-        double result = convert(value, from, to);
-        System.out.println(value + " " + from + " = " + result + " " + to);
+    // ✅ DEMO METHODS
+    public static void demonstrateEquality(Quantity q1, Quantity q2) {
+        System.out.println(q1 + " == " + q2 + " → " + q1.equals(q2));
     }
 
-    public static void demonstrateLengthConversion(Quantity q, LengthUnit to) {
-        Quantity result = q.convertTo(to);
-        System.out.println(q + " = " + result);
+    public static void demonstrateConversion(double value, LengthUnit from, LengthUnit to) {
+        System.out.println(value + " " + from + " = " + convert(value, from, to) + " " + to);
     }
 
-    // ✅ Demo: equality
-    public static void demonstrateLengthEquality(Quantity q1, Quantity q2) {
-        System.out.println(q1 + " == " + q2 + " ? " + q1.equals(q2));
-    }
-
-    // ✅ Demo: addition
     public static void demonstrateAddition(Quantity q1, Quantity q2) {
-        Quantity result = q1.add(q2);
-        System.out.println(q1 + " + " + q2 + " = " + result);
+        System.out.println(q1 + " + " + q2 + " = " + q1.add(q2));
     }
 
-    // ✅ MAIN METHOD (test everything)
+    public static void demonstrateAddition(Quantity q1, Quantity q2, LengthUnit target) {
+        System.out.println(q1 + " + " + q2 + " = " + q1.add(q2, target));
+    }
+
+    // ✅ MAIN METHOD
     public static void main(String[] args) {
 
-        System.out.println("=== Equality Tests ===");
-        demonstrateLengthEquality(
+        System.out.println("=== UC1–UC4 Equality ===");
+        demonstrateEquality(
                 new Quantity(1.0, LengthUnit.FEET),
                 new Quantity(12.0, LengthUnit.INCH)
         );
 
-        System.out.println("\n=== Conversion Tests ===");
-        demonstrateLengthConversion(1.0, LengthUnit.FEET, LengthUnit.INCH);
-        demonstrateLengthConversion(3.0, LengthUnit.YARDS, LengthUnit.FEET);
-        demonstrateLengthConversion(36.0, LengthUnit.INCH, LengthUnit.YARDS);
-        demonstrateLengthConversion(1.0, LengthUnit.CENTIMETERS, LengthUnit.INCH);
+        System.out.println("\n=== UC5 Conversion ===");
+        demonstrateConversion(1.0, LengthUnit.FEET, LengthUnit.INCH);
+        demonstrateConversion(3.0, LengthUnit.YARDS, LengthUnit.FEET);
+        demonstrateConversion(36.0, LengthUnit.INCH, LengthUnit.YARDS);
+        demonstrateConversion(2.54, LengthUnit.CENTIMETERS, LengthUnit.INCH);
 
-        System.out.println("\n=== Instance Conversion ===");
-        demonstrateLengthConversion(
-                new Quantity(2.0, LengthUnit.YARDS),
-                LengthUnit.INCH
-        );
-
-        System.out.println("\n=== Addition Tests ===");
+        System.out.println("\n=== UC6 Addition ===");
         demonstrateAddition(
                 new Quantity(1.0, LengthUnit.FEET),
                 new Quantity(12.0, LengthUnit.INCH)
@@ -154,14 +153,36 @@ public class QuantityMeasurementApp {
                 new Quantity(1.0, LengthUnit.FEET)
         );
 
+        System.out.println("\n=== UC7 Addition (Target Unit) ===");
+
         demonstrateAddition(
+                new Quantity(1.0, LengthUnit.FEET),
+                new Quantity(12.0, LengthUnit.INCH),
+                LengthUnit.FEET
+        );
+
+        demonstrateAddition(
+                new Quantity(1.0, LengthUnit.FEET),
+                new Quantity(12.0, LengthUnit.INCH),
+                LengthUnit.INCH
+        );
+
+        demonstrateAddition(
+                new Quantity(1.0, LengthUnit.FEET),
+                new Quantity(12.0, LengthUnit.INCH),
+                LengthUnit.YARDS
+        );
+
+        demonstrateAddition(
+                new Quantity(36.0, LengthUnit.INCH),
                 new Quantity(1.0, LengthUnit.YARDS),
-                new Quantity(3.0, LengthUnit.FEET)
+                LengthUnit.FEET
         );
 
         demonstrateAddition(
                 new Quantity(2.54, LengthUnit.CENTIMETERS),
-                new Quantity(1.0, LengthUnit.INCH)
+                new Quantity(1.0, LengthUnit.INCH),
+                LengthUnit.CENTIMETERS
         );
     }
 }
