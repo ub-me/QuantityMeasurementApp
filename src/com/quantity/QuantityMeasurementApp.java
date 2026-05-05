@@ -1,13 +1,14 @@
+
 package com.quantity;
 
 public class QuantityMeasurementApp {
 
-    // ✅ Updated Enum (ONLY CHANGE IN UC4)
+    // ✅ Enum (same as UC4)
     enum LengthUnit {
         FEET(1.0),
         INCH(1.0 / 12.0),
         YARDS(3.0),
-        CENTIMETERS(0.0328084); // converted to feet
+        CENTIMETERS(0.0328084);
 
         private final double toFeet;
 
@@ -18,53 +19,84 @@ public class QuantityMeasurementApp {
         public double toBase(double value) {
             return value * toFeet;
         }
+
+        public double fromBase(double baseValue) {
+            return baseValue / toFeet;
+        }
     }
 
-    // ✅ SAME as UC3 (no changes)
+    // ✅ Quantity class
     static class Quantity {
         private final double value;
         private final LengthUnit unit;
 
         public Quantity(double value, LengthUnit unit) {
-            if (unit == null) {
-                throw new IllegalArgumentException("Unit cannot be null");
-            }
+            if (unit == null) throw new IllegalArgumentException("Unit cannot be null");
+            if (!Double.isFinite(value)) throw new IllegalArgumentException("Invalid value");
+
             this.value = value;
             this.unit = unit;
         }
 
+        // ✅ Instance conversion
+        public Quantity convertTo(LengthUnit targetUnit) {
+            double base = unit.toBase(value);
+            double converted = targetUnit.fromBase(base);
+            return new Quantity(converted, targetUnit);
+        }
+
         @Override
         public boolean equals(Object obj) {
-
             if (this == obj) return true;
-
             if (obj == null || getClass() != obj.getClass()) return false;
 
             Quantity other = (Quantity) obj;
 
-            double thisInFeet = this.unit.toBase(this.value);
-            double otherInFeet = other.unit.toBase(other.value);
+            double thisBase = this.unit.toBase(this.value);
+            double otherBase = other.unit.toBase(other.value);
 
-            return Double.compare(thisInFeet, otherInFeet) == 0;
+            return Double.compare(thisBase, otherBase) == 0;
+        }
+
+        @Override
+        public String toString() {
+            return value + " " + unit;
         }
     }
 
+    // ✅ STATIC API (MAIN REQUIREMENT)
+    public static double convert(double value, LengthUnit source, LengthUnit target) {
+
+        if (source == null || target == null)
+            throw new IllegalArgumentException("Units cannot be null");
+
+        if (!Double.isFinite(value))
+            throw new IllegalArgumentException("Invalid numeric value");
+
+        double base = source.toBase(value);
+        return target.fromBase(base);
+    }
+
+    // ✅ Demo methods (as mentioned in doc)
+    public static void demonstrateLengthConversion(double value, LengthUnit from, LengthUnit to) {
+        double result = convert(value, from, to);
+        System.out.println(value + " " + from + " = " + result + " " + to);
+    }
+
+    public static void demonstrateLengthConversion(Quantity q, LengthUnit to) {
+        Quantity result = q.convertTo(to);
+        System.out.println(q + " = " + result);
+    }
+
+    // ✅ Main
     public static void main(String[] args) {
 
-        // Yard to Feet
-        System.out.println(new Quantity(1.0, LengthUnit.YARDS)
-                .equals(new Quantity(3.0, LengthUnit.FEET)));
+        demonstrateLengthConversion(1.0, LengthUnit.FEET, LengthUnit.INCH);
+        demonstrateLengthConversion(3.0, LengthUnit.YARDS, LengthUnit.FEET);
+        demonstrateLengthConversion(36.0, LengthUnit.INCH, LengthUnit.YARDS);
+        demonstrateLengthConversion(1.0, LengthUnit.CENTIMETERS, LengthUnit.INCH);
 
-        // Yard to Inches
-        System.out.println(new Quantity(1.0, LengthUnit.YARDS)
-                .equals(new Quantity(36.0, LengthUnit.INCH)));
-
-        // CM to Inches
-        System.out.println(new Quantity(1.0, LengthUnit.CENTIMETERS)
-                .equals(new Quantity(0.393701, LengthUnit.INCH)));
-
-        // Same unit
-        System.out.println(new Quantity(2.0, LengthUnit.YARDS)
-                .equals(new Quantity(2.0, LengthUnit.YARDS)));
+        Quantity q = new Quantity(2.0, LengthUnit.YARDS);
+        demonstrateLengthConversion(q, LengthUnit.INCH);
     }
 }
