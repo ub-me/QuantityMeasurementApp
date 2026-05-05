@@ -2,40 +2,28 @@ package com.quantity;
 
 public class QuantityMeasurementApp {
 
-    public static double convert(double value, LengthUnit from, LengthUnit to) {
-        if (from == null || to == null)
-            throw new IllegalArgumentException("Units cannot be null");
-
-        if (!Double.isFinite(value))
-            throw new IllegalArgumentException("Invalid value");
-
-        double base = from.convertToBaseUnit(value);
-        return to.convertFromBaseUnit(base);
-    }
-
     public static void main(String[] args) {
 
-        System.out.println("=== UC8 FINAL OUTPUT ===");
+        // ===== LENGTH =====
+        QuantityLength l1 = new QuantityLength(1, LengthUnit.FEET);
+        QuantityLength l2 = new QuantityLength(12, LengthUnit.INCHES);
 
-        Quantity q1 = new Quantity(1.0, LengthUnit.FEET);
-        Quantity q2 = new Quantity(12.0, LengthUnit.INCH);
+        System.out.println("Length Equality: " + l1.equals(l2));
 
-        // ✅ Equality
-        System.out.println(q1.equals(q2)); // true
+        System.out.println("Convert: " + l1.convertTo(LengthUnit.INCHES));
 
-        // ✅ Conversion
-        System.out.println(q1.convertTo(LengthUnit.INCH));
+        System.out.println("Add: " + l1.add(l2));
+        System.out.println("Add (Yards): " + l1.add(l2, LengthUnit.YARDS));
 
-        // ✅ Addition UC6
-        System.out.println(q1.add(q2));
+        // ===== WEIGHT =====
+        QuantityWeight w1 = new QuantityWeight(1, WeightUnit.KILOGRAM);
+        QuantityWeight w2 = new QuantityWeight(1000, WeightUnit.GRAM);
 
-        // ✅ Addition UC7
-        System.out.println(q1.add(q2, LengthUnit.YARDS));
+        System.out.println("\nWeight Equality: " + w1.equals(w2));
 
-        // More tests
-        System.out.println(
-                new Quantity(36.0, LengthUnit.INCH)
-                        .equals(new Quantity(1.0, LengthUnit.YARDS))
-        );
+        System.out.println("Convert: " + w1.convertTo(WeightUnit.POUND));
+
+        System.out.println("Add: " + w1.add(w2));
+        System.out.println("Add (Pounds): " + w1.add(w2, WeightUnit.POUND));
     }
 }

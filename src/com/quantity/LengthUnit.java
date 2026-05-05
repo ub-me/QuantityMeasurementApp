@@ -1,29 +1,22 @@
 package com.quantity;
 
 public enum LengthUnit {
-
     FEET(1.0),
-    INCH(1.0 / 12.0),
+    INCHES(1.0 / 12.0),
     YARDS(3.0),
-    CENTIMETERS(1.0 / 30.48); // more accurate
+    CENTIMETERS(1.0 / 30.48);
 
-    private final double toFeetFactor;
+    private final double factor;
 
-    LengthUnit(double toFeetFactor) {
-        this.toFeetFactor = toFeetFactor;
+    LengthUnit(double factor) {
+        this.factor = factor;
     }
 
-    // ✅ Convert to base (FEET)
-    public double convertToBaseUnit(double value) {
-        return value * toFeetFactor;
+    public double toBase(double value) {
+        return value * factor; // convert to feet
     }
 
-    // ✅ Convert from base (FEET)
-    public double convertFromBaseUnit(double baseValue) {
-        return baseValue / toFeetFactor;
-    }
-
-    public double getConversionFactor() {
-        return toFeetFactor;
+    public double fromBase(double baseValue) {
+        return baseValue / factor; // convert from feet
     }
 }
