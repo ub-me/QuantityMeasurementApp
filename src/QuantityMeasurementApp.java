@@ -57,5 +57,17 @@ public class QuantityMeasurementApp {
 
         // Extra test
         demonstrateAddition(v1, v3, VolumeUnit.MILLILITRE);
+        // 🔹 SUBTRACTION (UC12)
+        System.out.println("----- SUBTRACTION -----");
+        System.out.println(l1.subtract(l2));   // length
+        System.out.println(w1.subtract(w2));   // weight
+        System.out.println(v1.subtract(v2));   // volume
+
+// 🔹 DIVISION (UC12)
+        System.out.println("----- DIVISION -----");
+        System.out.println(l1.divide(l2));
+        System.out.println(w1.divide(w2));
+        System.out.println(v1.divide(v2));
+
     }
 }
