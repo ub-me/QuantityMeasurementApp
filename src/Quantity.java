@@ -3,7 +3,25 @@ public class Quantity<U extends IMeasurable> {
     private final double value;
     private final U unit;
 
-    // Constructor
+    // 🔹 ENUM for operations (UC13)
+    private enum ArithmeticOperation {
+        ADD {
+            public double apply(double a, double b) { return a + b; }
+        },
+        SUBTRACT {
+            public double apply(double a, double b) { return a - b; }
+        },
+        DIVIDE {
+            public double apply(double a, double b) {
+                if (b == 0) throw new ArithmeticException("Division by zero");
+                return a / b;
+            }
+        };
+
+        public abstract double apply(double a, double b);
+    }
+
+    // 🔹 Constructor
     public Quantity(double value, U unit) {
         if (unit == null) {
             throw new IllegalArgumentException("Unit cannot be null");
@@ -12,25 +30,84 @@ public class Quantity<U extends IMeasurable> {
         this.unit = unit;
     }
 
-    // Convert to another unit
+    // 🔹 Convert to another unit
     public Quantity<U> convertTo(U targetUnit) {
         double baseValue = unit.convertToBaseUnit(value);
         double converted = targetUnit.convertFromBaseUnit(baseValue);
         return new Quantity<>(converted, targetUnit);
     }
 
-    // Addition
-    public Quantity<U> add(Quantity<U> other, U targetUnit) {
-        double base1 = unit.convertToBaseUnit(this.value);
-        double base2 = other.unit.convertToBaseUnit(other.value);
+    // ================= UC13 HELPERS =================
 
-        double sum = base1 + base2;
-        double result = targetUnit.convertFromBaseUnit(sum);
+    // ✅ Validation helper
+    private void validateArithmeticOperands(Quantity<U> other, U targetUnit, boolean checkTarget) {
 
-        return new Quantity<>(result, targetUnit);
+        if (other == null) {
+            throw new IllegalArgumentException("Null quantity");
+        }
+
+        if (!this.unit.getClass().equals(other.unit.getClass())) {
+            throw new IllegalArgumentException("Different categories");
+        }
+
+        if (!Double.isFinite(this.value) || !Double.isFinite(other.value)) {
+            throw new IllegalArgumentException("Invalid numeric value");
+        }
+
+        if (checkTarget && targetUnit == null) {
+            throw new IllegalArgumentException("Target unit cannot be null");
+        }
     }
 
-    // Equals
+    // ✅ Core arithmetic helper
+    private double performBaseArithmetic(Quantity<U> other, ArithmeticOperation op) {
+
+        double base1 = this.unit.convertToBaseUnit(this.value);
+        double base2 = other.unit.convertToBaseUnit(other.value);
+
+        return op.apply(base1, base2);
+    }
+
+    // ================= OPERATIONS =================
+
+    // 🔹 ADD
+    public Quantity<U> add(Quantity<U> other) {
+        return add(other, this.unit);
+    }
+
+    public Quantity<U> add(Quantity<U> other, U targetUnit) {
+        validateArithmeticOperands(other, targetUnit, true);
+
+        double resultBase = performBaseArithmetic(other, ArithmeticOperation.ADD);
+        double result = targetUnit.convertFromBaseUnit(resultBase);
+
+        return new Quantity<>(Math.round(result * 100.0) / 100.0, targetUnit);
+    }
+
+    // 🔹 SUBTRACT
+    public Quantity<U> subtract(Quantity<U> other) {
+        return subtract(other, this.unit);
+    }
+
+    public Quantity<U> subtract(Quantity<U> other, U targetUnit) {
+        validateArithmeticOperands(other, targetUnit, true);
+
+        double resultBase = performBaseArithmetic(other, ArithmeticOperation.SUBTRACT);
+        double result = targetUnit.convertFromBaseUnit(resultBase);
+
+        return new Quantity<>(Math.round(result * 100.0) / 100.0, targetUnit);
+    }
+
+    // 🔹 DIVIDE
+    public double divide(Quantity<U> other) {
+        validateArithmeticOperands(other, null, false);
+
+        return performBaseArithmetic(other, ArithmeticOperation.DIVIDE);
+    }
+
+    // ================= OTHER METHODS =================
+
+    // 🔹 Equals
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
@@ -44,63 +121,9 @@ public class Quantity<U extends IMeasurable> {
         return Math.abs(base1 - base2) < 0.0001;
     }
 
-    // toString (IMPORTANT for output)
+    // 🔹 toString
     @Override
     public String toString() {
         return value + " " + unit;
-    }
-
-    // ---------------- UC12 ----------------
-
-    // Subtraction (default unit)
-    public Quantity<U> subtract(Quantity<U> other) {
-        return subtract(other, this.unit);
-    }
-
-    // Subtraction (target unit)
-    public Quantity<U> subtract(Quantity<U> other, U targetUnit) {
-        if (other == null || targetUnit == null) {
-            throw new IllegalArgumentException("Invalid input");
-        }
-
-        if (!this.unit.getClass().equals(other.unit.getClass())) {
-            throw new IllegalArgumentException("Different categories");
-        }
-
-        if (!Double.isFinite(this.value) || !Double.isFinite(other.value)) {
-            throw new IllegalArgumentException("Invalid numeric value");
-        }
-
-        double base1 = this.unit.convertToBaseUnit(this.value);
-        double base2 = other.unit.convertToBaseUnit(other.value);
-
-        double resultBase = base1 - base2;
-        double result = targetUnit.convertFromBaseUnit(resultBase);
-
-        return new Quantity<>(Math.round(result * 100.0) / 100.0, targetUnit);
-    }
-
-    // Division
-    public double divide(Quantity<U> other) {
-        if (other == null) {
-            throw new IllegalArgumentException("Null quantity");
-        }
-
-        if (!this.unit.getClass().equals(other.unit.getClass())) {
-            throw new IllegalArgumentException("Different categories");
-        }
-
-        if (!Double.isFinite(this.value) || !Double.isFinite(other.value)) {
-            throw new IllegalArgumentException("Invalid numeric value");
-        }
-
-        double base1 = this.unit.convertToBaseUnit(this.value);
-        double base2 = other.unit.convertToBaseUnit(other.value);
-
-        if (base2 == 0) {
-            throw new ArithmeticException("Division by zero");
-        }
-
-        return base1 / base2;
     }
 }
